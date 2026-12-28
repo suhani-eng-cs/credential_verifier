@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>AI Digital Credential Verification</title>
+    <style>
+      :root{--green:#16422b;--mid:#236443;--pale:#f0fdf4;--line:#e2e8f0;--text:#0f172a;--muted:#475569}
+      *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);background:#f5f7f6;min-height:100vh}
+      .topbar{background:linear-gradient(90deg,var(--green),#1e563a);color:white;border-bottom:4px solid #d97706;padding:16px 32px}
+      .topbar-inner,.page-wrap{max-width:1120px;margin:auto}.topbar-inner{display:flex;justify-content:space-between;align-items:center;gap:16px}
+      .tag{display:inline-block;color:#fde68a;font-size:11px;font-weight:700;margin-bottom:5px}
+      h1{margin:0;font-size:23px}header p{margin:4px 0 0;color:#d1fae5;font-size:13px}
+      .page-wrap{padding:24px 20px 32px}.tabs{display:flex;gap:8px;margin-bottom:20px;flex-wrap:wrap}
+      button,input{font:inherit}button{cursor:pointer}
+      .tab,.reset,.clear{border:1px solid rgba(255,255,255,.25);border-radius:7px;padding:9px 14px;font-weight:600}
+      .reset{background:rgba(255,255,255,.12);color:white}.tab{background:white;color:var(--muted);border-color:var(--line)}
+      .tab.active{background:var(--green);color:white;border-color:var(--green)}
+      .panel{display:none}.panel.active{display:block}.grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+      .card{background:white;border:1px solid var(--line);border-radius:12px;padding:22px;box-shadow:0 2px 10px #0f172a08}
+      .card+.card{margin-top:18px}h2{margin:0 0 5px;font-size:18px}.sub{margin:0 0 16px;color:var(--muted);font-size:13px;line-height:1.45}
+      .field{margin-bottom:13px}.field label{display:block;margin-bottom:6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+      .field input{width:100%;padding:10px;border:1px solid var(--line);border-radius:8px}
+      .field input:focus{outline:0;border-color:var(--mid);box-shadow:0 0 0 3px #23644320}
+      .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}.primary{width:100%;border:0;border-radius:8px;padding:11px;background:var(--green);color:white;font-weight:600}
+      .cert{display:flex;gap:16px;align-items:center;background:var(--pale);border:1px solid #bbf7d0;border-radius:10px;padding:14px;margin-bottom:13px}
+      .qr{width:118px;height:118px;background:white;border:1px solid var(--line);border-radius:8px;padding:7px}.qr img{width:100%;height:100%}
+      .meta{font-size:13px;line-height:1.55}.hash{background:#0f172a;color:#86efac;border-radius:8px;padding:11px;margin:7px 0 13px;font:12px monospace;word-break:break-all}
+      .actions{display:grid;grid-template-columns:auto auto 1fr;gap:8px}.light,.verify-link,.table-btn,.revoke,.clear{border:1px solid var(--line);border-radius:7px;padding:8px 11px;background:white;text-align:center;text-decoration:none;font-size:12px;font-weight:600;color:var(--muted)}
+      .verify-link{background:var(--green);color:white;border:0}.chips{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:14px}.chip{border:0;border-radius:6px;padding:6px 10px;font-size:12px;font-weight:600}
+      .green{background:#dcfce7;color:var(--green)}.rose{background:#fee2e2;color:#991b1b}.amber{background:#fef3c7;color:#92400e}
+      .badge{border-radius:99px;padding:4px 9px;font-size:11px;font-weight:700}.badge.safe,.badge.VALID{background:#dcfce7;color:var(--green)}
+      .badge.danger,.badge.INVALID,.badge.TAMPERED,.badge.REVOKED{background:#fee2e2;color:#991b1b}.badge.warn{background:#fef3c7;color:#92400e}
+      .card-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px}
+      .verdict{border:1px solid #bbf7d0;border-radius:9px;background:var(--pale);padding:14px;margin:12px 0}.verdict.danger{background:#fef2f2;border-color:#fecaca}.verdict.warn{background:#fffbeb;border-color:#fde68a}
+      .verdict strong{display:block;margin-bottom:4px}.verdict p,.risk p{margin:0;color:var(--muted);font-size:13px;line-height:1.45}
+      .risk{border:1px solid var(--line);border-radius:9px;padding:13px;margin-bottom:12px}.risk-head{display:flex;justify-content:space-between;margin-bottom:5px;font-size:12px;font-weight:700;color:var(--muted)}
+      details{border:1px solid var(--line);border-radius:9px;padding:11px;font-size:12px;color:var(--muted)}details div{margin-top:9px;line-break:anywhere}
+      .table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:12.5px}th,td{text-align:left;padding:11px;border-bottom:1px solid var(--line)}th{color:var(--muted);font-size:10.5px}td{vertical-align:middle}
+      .mono{font-family:monospace;font-weight:700}.active-badge{background:#dcfce7;color:var(--green);border-radius:99px;padding:3px 8px;font-size:11px;font-weight:700}
+      .revoked-badge{background:#fee2e2;color:#991b1b;border-radius:99px;padding:3px 8px;font-size:11px;font-weight:700}.revoke{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
+      .clear{background:#fef2f2;color:#b91c1c;border-color:#fecaca}.error{margin:0 0 14px;border-radius:8px;background:#fee2e2;color:#991b1b;padding:10px;font-size:13px}
+      footer{text-align:center;padding:18px;color:var(--muted);font-size:12px}
+      @media(max-width:860px){.topbar-inner{align-items:flex-start}.grid{grid-template-columns:1fr}.cert{flex-direction:column;align-items:flex-start}.actions{grid-template-columns:1fr 1fr}.verify-link{grid-column:1/-1}}
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div><span class="tag">B.TECH SECOND YEAR MINI PROJECT </span><h1>AI-Based Digital Identity &amp; Credential Verification</h1><p>Issue tamper-proof QR certificates and verify them with SHA-256 and AI risk checks.</p></div>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-size:12px;color:#d1fae5">{{ session.display_name if session else '' }}</span>
+          <form action="/reset" method="post"><button class="reset">Reset Sample Data</button></form>
+          <form action="/logout" method="post"><button class="reset">Log out</button></form>
+        </div>
+      </div>
+    </header>
+    <main class="page-wrap">
+      {% if error %}<div class="error">{{ error }}</div>{% endif %}
+      <nav class="tabs">
+        <button class="tab {% if active_tab=='issue' %}active{% endif %}" data-tab="issue">1. Issue Credential</button>
+        <button class="tab {% if active_tab=='verify' %}active{% endif %}" data-tab="verify">2. Verify Credential</button>
+        <button class="tab {% if active_tab=='records' %}active{% endif %}" data-tab="records">3. Records &amp; Logs ({{ creds|length }})</button>
+      </nav>
+
+      <section id="panel-issue" class="panel {% if active_tab=='issue' %}active{% endif %}">
+        <div class="grid">
+          <div class="card">
+            <h2>Enter Credential Owner Details</h2><p class="sub">Lock the details with SHA-256 and generate a QR code.</p>
+            <form action="/issue" method="post">
+              <div class="field"><label>Credential ID</label><input name="credential_id" placeholder="e.g., CRED-2026-103" required></div>
+              <div class="field"><label>Holder Full Name</label><input name="holder_name" placeholder="e.g., Ananya Mishra" required></div>
+              <div class="field"><label>Credential Type</label><input name="credential_type" placeholder="e.g., B.Tech Computer Science" required></div>
+              <div class="field"><label for="issue-date">Issue Date</label><input id="issue-date" name="issue_date" type="date" required></div>
+              <button class="primary">Generate SHA-256 &amp; Issue QR Code</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Issued Digital Certificate</h2><span class="badge green">Latest Record</span></div>
+            <p class="sub">Latest issued record ready for verification.</p>
+            <div class="cert">
+              <div class="qr">{% if spotlight.qr_b64 %}<img src="data:image/png;base64,{{ spotlight.qr_b64 }}" alt="Credential QR code">{% endif %}</div>
+              <div class="meta">
+                <div><b>Holder:</b> {{ spotlight.holder_name }}</div><div><b>ID:</b> {{ spotlight.credential_id }}</div>
+                <div><b>Type:</b> {{ spotlight.credential_type }}</div><div><b>Issued:</b> {{ spotlight.issue_date }}</div>
+                <div><b>Status:</b> {{ spotlight.status }}</div>
+              </div>
+            </div>
+            <div class="sub">SHA-256 Digital Fingerprint</div><div id="spotlight-hash" class="hash">{{ spotlight.payload_hash }}</div>
+            <div class="actions">
+              <button type="button" class="light" onclick="copyHash()">Copy Hash</button>
+              {% if spotlight.qr_b64 %}<a class="light" href="data:image/png;base64,{{ spotlight.qr_b64 }}" download="{{ spotlight.credential_id }}_qr.png">Download QR</a>{% else %}<span></span>{% endif %}
+              <button type="button" class="verify-link" data-cid="{{ spotlight.credential_id }}" data-hash="{{ spotlight.payload_hash }}" onclick="loadVerify(this)">Verify This Credential &rarr;</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-verify" class="panel {% if active_tab=='verify' %}active{% endif %}">
+        <div class="grid">
+          <div class="card">
+            <h2>Verify a Credential</h2><p class="sub">Enter an ID or holder name, then test authentic or suspicious scenarios.</p>
+            <div class="chips">
+              <button type="button" class="chip green" onclick="scenario('authentic')">Test Authentic</button>
+              <button type="button" class="chip rose" onclick="scenario('tampered')">Test Tampered</button>
+              <button type="button" class="chip amber" onclick="scenario('burst')">Test 3 AM Burst</button>
+            </div>
+            <form action="/verify" method="post">
+              <div class="field"><label>Credential ID or Holder Name</label><input id="verify_query" name="query" value="{{ verify_form.query }}" required></div>
+              <div class="field"><label>Submitted SHA-256 Hash</label><input id="verify_hash" name="submitted_hash" value="{{ verify_form.submitted_hash }}"></div>
+              <div class="row">
+                <div class="field"><label>Requests per Minute</label><input id="verify_rpm" name="rpm" type="number" step="0.5" value="{{ verify_form.rpm }}"></div>
+                <div class="field"><label>Hour (0-23)</label><input id="verify_hour" name="hour" type="number" min="0" max="23" value="{{ verify_form.hour }}"></div>
+              </div>
+              <button class="primary">Verify Authenticity &amp; Check AI Risk</button>
+            </form>
+          </div>
+          <div class="card">
+            <div class="card-head"><h2>Verification Result</h2><span class="badge {{ verdict.badge_class }}">{{ verdict.badge_text }}</span></div>
+            <div class="verdict {{ verdict.badge_class }}"><strong>{{ verdict.headline }}</strong><p>{{ verdict.explanation }}</p></div>
+            <div class="risk">
+              <div class="risk-head"><span>AI FRAUD RISK ASSESSMENT</span><span class="badge {{ verdict.risk_class }}">{{ verdict.risk_label }}</span></div>
+              <p>{{ verdict.risk_note }}</p>
+            </div>
+            <details><summary>Technical Details</summary><div>
+              <div><b>Credential ID:</b> {{ verdict.credential_id }}</div>
+              <div><b>Expected SHA-256:</b> {{ verdict.expected_hash }}</div>
+              <div><b>Submitted SHA-256:</b> {{ verdict.submitted_hash }}</div>
+              <div><b>Telemetry:</b> {{ verdict.rpm }} req/min at hour {{ verdict.hour }} (mismatches: {{ verdict.mismatches }})</div>
+            </div></details>
+          </div>
+        </div>
+      </section>
+
+      <section id="panel-records" class="panel {% if active_tab=='records' %}active{% endif %}">
+        <div class="card">
+          <h2>Issued Credentials Database</h2><p class="sub">Credentials saved in SQLite.</p>
+          <div class="table-wrap"><table><thead><tr><th>ID</th><th>Holder</th><th>Type</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+            {% for c in creds %}<tr><td class="mono">{{ c.credential_id }}</td><td><b>{{ c.holder_name }}</b></td><td>{{ c.credential_type }}</td><td>{{ c.issue_date }}</td>
+              <td>{% if c.status=='ACTIVE' %}<span class="active-badge">ACTIVE</span>{% else %}<span class="revoked-badge">REVOKED</span>{% endif %}</td>
+              <td><button class="table-btn" data-cid="{{ c.credential_id }}" data-hash="{{ c.payload_hash }}" onclick="loadVerify(this)">Verify</button>
+                {% if c.status=='ACTIVE' %}<form action="/revoke/{{ c.credential_id }}" method="post" style="display:inline"><button class="revoke">Revoke</button></form>{% endif %}</td></tr>{% endfor %}
+          </tbody></table></div>
+        </div>
+        <div class="card" style="margin-top:18px">
+          <div class="card-head"><div><h2>Verification &amp; AI Risk Logs</h2><p class="sub" style="margin:4px 0 0">Recent verification attempts.</p></div>
+            <form action="/clear-logs" method="post"><button class="clear">Clear Logs</button></form></div>
+          <div class="table-wrap"><table><thead><tr><th>Time</th><th>Credential ID</th><th>Holder</th><th>Verdict</th><th>Risk</th></tr></thead><tbody>
+            {% for log in logs %}<tr><td>{{ log.checked_at }}</td><td class="mono">{{ log.credential_id }}</td><td>{{ log.holder_name or 'N/A' }}</td><td><b>{{ log.outcome }}</b></td><td>{{ log.risk_label }} ({{ log.risk_pct }}%)</td></tr>{% endfor %}
+          </tbody></table></div>
+        </div>
+      </section>
+    </main>
+    <footer>AI-Based Digital Identity &amp; Credential Verification System &bull; Student Project Prototype</footer>
+    <div id="sample-data" hidden data-id="{{ spotlight.credential_id }}" data-hash="{{ spotlight.payload_hash }}"></div>
+    <script>
+      const sampleData=document.getElementById("sample-data").dataset;
+      const sampleId=sampleData.id;
+      const sampleHash=sampleData.hash;
+      const issueDate=document.getElementById("issue-date");
+      if(issueDate&&!issueDate.value){issueDate.value=new Date().toLocaleDateString("en-CA")}
+      function switchTab(name){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name))}
+      document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
+      async function copyHash(){await navigator.clipboard?.writeText(document.getElementById("spotlight-hash").textContent.trim())}
+      function loadVerify(el){document.getElementById("verify_query").value=el.dataset.cid||"";document.getElementById("verify_hash").value=el.dataset.hash||"";document.getElementById("verify_rpm").value="2";document.getElementById("verify_hour").value="14";switchTab("verify")}
+      function scenario(kind){const hash=kind==="authentic"?sampleHash:"0000000000000000000000000000000000000000000000000000000000000000";document.getElementById("verify_query").value=sampleId;document.getElementById("verify_hash").value=hash;document.getElementById("verify_rpm").value=kind==="burst"?"55":"2";document.getElementById("verify_hour").value=kind==="burst"?"3":"14"}
+    </script>
