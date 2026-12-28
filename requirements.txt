@@ -1,0 +1,5 @@
+Flask
+numpy
+qrcode
+Pillow
+scikit-learn

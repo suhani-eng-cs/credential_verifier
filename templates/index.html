@@ -40,6 +40,11 @@
       .mono{font-family:monospace;font-weight:700}.active-badge{background:#dcfce7;color:var(--green);border-radius:99px;padding:3px 8px;font-size:11px;font-weight:700}
       .revoked-badge{background:#fee2e2;color:#991b1b;border-radius:99px;padding:3px 8px;font-size:11px;font-weight:700}.revoke{background:#fef2f2;color:#b91c1c;border-color:#fecaca}
       .clear{background:#fef2f2;color:#b91c1c;border-color:#fecaca}.error{margin:0 0 14px;border-radius:8px;background:#fee2e2;color:#991b1b;padding:10px;font-size:13px}
+      .flash{margin:0 0 14px;border-radius:8px;padding:10px;font-size:13px}
+      .flash.success{background:#dcfce7;color:#166534;border:1px solid #bbf7d0}.flash.error{background:#fee2e2;color:#991b1b;border:1px solid #fecaca}
+      .filters{display:flex;gap:10px;margin-bottom:12px;align-items:end}.filters .field{margin:0;flex:1}.filters select{width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;background:white}
+      .pagination{display:flex;justify-content:space-between;align-items:center;margin-top:12px;font-size:12px;color:var(--muted)}
+      .pagination a{border:1px solid var(--line);border-radius:7px;padding:7px 10px;color:var(--muted);text-decoration:none;background:white}
       footer{text-align:center;padding:18px;color:var(--muted);font-size:12px}
       @media(max-width:860px){.topbar-inner{align-items:flex-start}.grid{grid-template-columns:1fr}.cert{flex-direction:column;align-items:flex-start}.actions{grid-template-columns:1fr 1fr}.verify-link{grid-column:1/-1}}
     </style>
@@ -56,6 +61,9 @@
     </header>
     <main class="page-wrap">
       {% if error %}<div class="error">{{ error }}</div>{% endif %}
+      {% for category, message in get_flashed_messages(with_categories=true) %}
+        <div class="flash {{ category }}">{{ message }}</div>
+      {% endfor %}
       <nav class="tabs">
         <button class="tab {% if active_tab=='issue' %}active{% endif %}" data-tab="issue">1. Issue Credential</button>
         <button class="tab {% if active_tab=='verify' %}active{% endif %}" data-tab="verify">2. Verify Credential</button>
@@ -67,10 +75,10 @@
           <div class="card">
             <h2>Enter Credential Owner Details</h2><p class="sub">Lock the details with SHA-256 and generate a QR code.</p>
             <form action="/issue" method="post">
-              <div class="field"><label>Credential ID</label><input name="credential_id" placeholder="e.g., CRED-2026-103" required></div>
-              <div class="field"><label>Holder Full Name</label><input name="holder_name" placeholder="e.g., Ananya Mishra" required></div>
-              <div class="field"><label>Credential Type</label><input name="credential_type" placeholder="e.g., Computer Science Degree" required></div>
-              <div class="field"><label for="issue-date">Issue Date</label><input id="issue-date" name="issue_date" type="date" required></div>
+              <div class="field"><label>Credential ID</label><input name="credential_id" value="{{ issue_form.credential_id }}" placeholder="e.g., CRED-2026-103" required></div>
+              <div class="field"><label>Holder Full Name</label><input name="holder_name" value="{{ issue_form.holder_name }}" placeholder="e.g., Ananya Mishra" required></div>
+              <div class="field"><label>Credential Type</label><input name="credential_type" value="{{ issue_form.credential_type }}" placeholder="e.g., Computer Science Degree" required></div>
+              <div class="field"><label for="issue-date">Issue Date</label><input id="issue-date" name="issue_date" value="{{ issue_form.issue_date }}" type="date" required></div>
               <button class="primary">Generate SHA-256 &amp; Issue QR Code</button>
             </form>
           </div>
@@ -106,6 +114,7 @@
                 <div class="field"><label>Requests per Minute</label><input id="verify_rpm" name="rpm" type="number" step="0.5" value="{{ verify_form.rpm }}"></div>
                 <div class="field"><label>Hour (0-23)</label><input id="verify_hour" name="hour" type="number" min="0" max="23" value="{{ verify_form.hour }}"></div>
               </div>
+              <div class="field"><label>Mismatch Count</label><input id="verify_mismatches" name="mismatches" type="number" step="1" min="0" value="{{ verify_form.mismatches }}"></div>
               <button class="primary">Verify Authenticity &amp; Check AI Risk</button>
             </form>
           </div>
@@ -129,19 +138,38 @@
       <section id="panel-records" class="panel {% if active_tab=='records' %}active{% endif %}">
         <div class="card">
           <h2>Issued Credentials Database</h2><p class="sub">Credentials saved in SQLite.</p>
+          <form class="filters" action="/" method="get">
+            <div class="field"><label for="credential-filter">Search credentials</label><input id="credential-filter" name="q" value="{{ meta.credential_query }}" placeholder="ID, holder, or type"></div>
+            <div class="field"><label for="status-filter">Status</label><select id="status-filter" name="status"><option value="ALL" {% if meta.status=='ALL' %}selected{% endif %}>All</option><option value="ACTIVE" {% if meta.status=='ACTIVE' %}selected{% endif %}>Active</option><option value="REVOKED" {% if meta.status=='REVOKED' %}selected{% endif %}>Revoked</option></select></div>
+            <button class="light" type="submit">Apply Filters</button>
+          </form>
           <div class="table-wrap"><table><thead><tr><th>ID</th><th>Holder</th><th>Type</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead><tbody>
             {% for c in creds %}<tr><td class="mono">{{ c.credential_id }}</td><td><b>{{ c.holder_name }}</b></td><td>{{ c.credential_type }}</td><td>{{ c.issue_date }}</td>
               <td>{% if c.status=='ACTIVE' %}<span class="active-badge">ACTIVE</span>{% else %}<span class="revoked-badge">REVOKED</span>{% endif %}</td>
               <td><button class="table-btn" data-cid="{{ c.credential_id }}" data-hash="{{ c.payload_hash }}" onclick="loadVerify(this)">Verify</button>
-                {% if c.status=='ACTIVE' %}<form action="/revoke/{{ c.credential_id }}" method="post" style="display:inline"><button class="revoke">Revoke</button></form>{% endif %}</td></tr>{% endfor %}
+                {% if c.status=='ACTIVE' %}<form action="/revoke/{{ c.credential_id }}" method="post" style="display:inline"><button class="revoke" onclick="return confirm('Revoke credential {{ c.credential_id }}?')">Revoke</button></form>{% endif %}</td></tr>{% endfor %}
           </tbody></table></div>
+          <div class="pagination">
+            <span>{{ meta.credential_count }} credential(s)</span>
+            <span>Page {{ meta.page }} of {{ meta.credential_pages }}</span>
+            <span>{% if meta.page > 1 %}<a href="/?page={{ meta.page-1 }}&q={{ meta.credential_query }}&status={{ meta.status }}&outcome={{ meta.outcome }}">&larr; Previous</a>{% endif %}{% if meta.page < meta.credential_pages %} <a href="/?page={{ meta.page+1 }}&q={{ meta.credential_query }}&status={{ meta.status }}&outcome={{ meta.outcome }}">Next &rarr;</a>{% endif %}</span>
+          </div>
         </div>
         <div class="card" style="margin-top:18px">
           <div class="card-head"><div><h2>Verification &amp; AI Risk Logs</h2><p class="sub" style="margin:4px 0 0">Recent verification attempts.</p></div>
-            <form action="/clear-logs" method="post"><button class="clear">Clear Logs</button></form></div>
+            <div style="display:flex;gap:8px">
+              <form action="/clear-logs" method="post"><button class="clear" onclick="return confirm('Clear verification logs and AI samples?')">Clear Logs</button></form>
+              <form action="/reset" method="post"><button class="clear" onclick="return confirm('Reset all credentials and logs to the default record?')">Reset Database</button></form>
+            </div></div>
+          <form class="filters" action="/" method="get">
+            <div class="field"><label for="outcome-filter">Outcome</label><select id="outcome-filter" name="outcome"><option value="ALL" {% if meta.outcome=='ALL' %}selected{% endif %}>All</option>{% for value in ['VALID','INVALID','TAMPERED','REVOKED'] %}<option value="{{ value }}" {% if meta.outcome==value %}selected{% endif %}>{{ value }}</option>{% endfor %}</select></div>
+            <input type="hidden" name="q" value="{{ meta.credential_query }}"><input type="hidden" name="status" value="{{ meta.status }}">
+            <button class="light" type="submit">Apply Filter</button>
+          </form>
           <div class="table-wrap"><table><thead><tr><th>Time</th><th>Credential ID</th><th>Holder</th><th>Verdict</th><th>Risk</th></tr></thead><tbody>
             {% for log in logs %}<tr><td>{{ log.checked_at }}</td><td class="mono">{{ log.credential_id }}</td><td>{{ log.holder_name or 'N/A' }}</td><td><b>{{ log.outcome }}</b></td><td>{{ log.risk_label }} ({{ log.risk_pct }}%)</td></tr>{% endfor %}
           </tbody></table></div>
+          <div class="pagination"><span>{{ meta.log_count }} log(s)</span><span>Page {{ meta.page }} of {{ meta.log_pages }}</span><span>{% if meta.page > 1 %}<a href="/?page={{ meta.page-1 }}&q={{ meta.credential_query }}&status={{ meta.status }}&outcome={{ meta.outcome }}">&larr; Previous</a>{% endif %}{% if meta.page < meta.log_pages %} <a href="/?page={{ meta.page+1 }}&q={{ meta.credential_query }}&status={{ meta.status }}&outcome={{ meta.outcome }}">Next &rarr;</a>{% endif %}</span></div>
         </div>
       </section>
     </main>
@@ -155,6 +183,6 @@
       if(issueDate&&!issueDate.value){issueDate.value=new Date().toLocaleDateString("en-CA")}
       function switchTab(name){document.querySelectorAll(".tab").forEach(b=>b.classList.toggle("active",b.dataset.tab===name));document.querySelectorAll(".panel").forEach(p=>p.classList.toggle("active",p.id==="panel-"+name))}
       document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
-      async function copyHash(){await navigator.clipboard?.writeText(document.getElementById("spotlight-hash").textContent.trim())}
-      function loadVerify(el){document.getElementById("verify_query").value=el.dataset.cid||"";document.getElementById("verify_hash").value=el.dataset.hash||"";document.getElementById("verify_rpm").value="2";document.getElementById("verify_hour").value="14";switchTab("verify")}
+      async function copyHash(){await navigator.clipboard?.writeText(document.getElementById("spotlight-hash").textContent.trim());const button=document.querySelector(".light");button.textContent="Copied"}
+      function loadVerify(el){document.getElementById("verify_query").value=el.dataset.cid||"";document.getElementById("verify_hash").value=el.dataset.hash||"";document.getElementById("verify_rpm").value="2";document.getElementById("verify_mismatches").value="0";document.getElementById("verify_hour").value="14";switchTab("verify")}
     </script>
