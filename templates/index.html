@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
-    <title>AI Digital Credential Verification</title>
+    <title>Credential Verification System</title>
     <style>
       :root{--green:#16422b;--mid:#236443;--pale:#f0fdf4;--line:#e2e8f0;--text:#0f172a;--muted:#475569}
       *{box-sizing:border-box}body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;color:var(--text);background:#f5f7f6;min-height:100vh}
@@ -47,10 +47,9 @@
   <body>
     <header class="topbar">
       <div class="topbar-inner">
-        <div><span class="tag">B.TECH SECOND YEAR MINI PROJECT </span><h1>AI-Based Digital Identity &amp; Credential Verification</h1><p>Issue tamper-proof QR certificates and verify them with SHA-256 and AI risk checks.</p></div>
+        <div><h1>Credential Verification System</h1><p>Issue tamper-proof QR certificates and verify them with SHA-256 and risk assessment.</p></div>
         <div style="display:flex;align-items:center;gap:8px">
           <span style="font-size:12px;color:#d1fae5">{{ session.display_name if session else '' }}</span>
-          <form action="/reset" method="post"><button class="reset">Reset Sample Data</button></form>
           <form action="/logout" method="post"><button class="reset">Log out</button></form>
         </div>
       </div>
@@ -70,7 +69,7 @@
             <form action="/issue" method="post">
               <div class="field"><label>Credential ID</label><input name="credential_id" placeholder="e.g., CRED-2026-103" required></div>
               <div class="field"><label>Holder Full Name</label><input name="holder_name" placeholder="e.g., Ananya Mishra" required></div>
-              <div class="field"><label>Credential Type</label><input name="credential_type" placeholder="e.g., B.Tech Computer Science" required></div>
+              <div class="field"><label>Credential Type</label><input name="credential_type" placeholder="e.g., Computer Science Degree" required></div>
               <div class="field"><label for="issue-date">Issue Date</label><input id="issue-date" name="issue_date" type="date" required></div>
               <button class="primary">Generate SHA-256 &amp; Issue QR Code</button>
             </form>
@@ -99,12 +98,7 @@
       <section id="panel-verify" class="panel {% if active_tab=='verify' %}active{% endif %}">
         <div class="grid">
           <div class="card">
-            <h2>Verify a Credential</h2><p class="sub">Enter an ID or holder name, then test authentic or suspicious scenarios.</p>
-            <div class="chips">
-              <button type="button" class="chip green" onclick="scenario('authentic')">Test Authentic</button>
-              <button type="button" class="chip rose" onclick="scenario('tampered')">Test Tampered</button>
-              <button type="button" class="chip amber" onclick="scenario('burst')">Test 3 AM Burst</button>
-            </div>
+            <h2>Verify a Credential</h2><p class="sub">Enter a credential ID or holder name, then verify the SHA-256 fingerprint and risk level.</p>
             <form action="/verify" method="post">
               <div class="field"><label>Credential ID or Holder Name</label><input id="verify_query" name="query" value="{{ verify_form.query }}" required></div>
               <div class="field"><label>Submitted SHA-256 Hash</label><input id="verify_hash" name="submitted_hash" value="{{ verify_form.submitted_hash }}"></div>
@@ -151,7 +145,7 @@
         </div>
       </section>
     </main>
-    <footer>AI-Based Digital Identity &amp; Credential Verification System &bull; Student Project Prototype</footer>
+    <footer>Credential Verification System</footer>
     <div id="sample-data" hidden data-id="{{ spotlight.credential_id }}" data-hash="{{ spotlight.payload_hash }}"></div>
     <script>
       const sampleData=document.getElementById("sample-data").dataset;
@@ -163,5 +157,4 @@
       document.querySelectorAll(".tab").forEach(b=>b.onclick=()=>switchTab(b.dataset.tab));
       async function copyHash(){await navigator.clipboard?.writeText(document.getElementById("spotlight-hash").textContent.trim())}
       function loadVerify(el){document.getElementById("verify_query").value=el.dataset.cid||"";document.getElementById("verify_hash").value=el.dataset.hash||"";document.getElementById("verify_rpm").value="2";document.getElementById("verify_hour").value="14";switchTab("verify")}
-      function scenario(kind){const hash=kind==="authentic"?sampleHash:"0000000000000000000000000000000000000000000000000000000000000000";document.getElementById("verify_query").value=sampleId;document.getElementById("verify_hash").value=hash;document.getElementById("verify_rpm").value=kind==="burst"?"55":"2";document.getElementById("verify_hour").value=kind==="burst"?"3":"14"}
     </script>

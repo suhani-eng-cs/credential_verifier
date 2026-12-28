@@ -69,7 +69,7 @@ def init_db():
         """)
         if not conn.execute("SELECT 1 FROM credentials").fetchone():
             rec = dict(credential_id="CRED-2026-104", holder_name="Riya Verma",
-                       credential_type="B.Tech CS", issue_date="2026-11-22")
+                       credential_type="Computer Science Degree", issue_date="2026-11-22")
             conn.execute("INSERT INTO credentials VALUES(?,?,?,?,?, 'ACTIVE')",
                          (rec["credential_id"], rec["holder_name"],
                           rec["credential_type"], rec["issue_date"], sha(rec)))
